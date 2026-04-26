@@ -1,0 +1,14 @@
+{
+  "name": "privacylens",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "packages/frontend"
+  ],
+  "scripts": {
+    "dev": "docker compose up --build",
+    "frontend": "npm run dev --workspace=packages/frontend",
+    "typecheck": "npm run typecheck --workspace=packages/frontend"
+  }
+}

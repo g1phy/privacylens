@@ -1,0 +1,88 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: privacylens
+      POSTGRES_USER: privacylens
+      POSTGRES_PASSWORD: privacylens
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U privacylens"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend-migrate:
+    build: ./packages/backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql://privacylens:privacylens@postgres:5432/privacylens}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build: ./packages/backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql://privacylens:privacylens@postgres:5432/privacylens}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - JWT_SECRET=${JWT_SECRET:-dev-secret-change-in-production}
+      - STORAGE_BACKEND=${STORAGE_BACKEND:-db}
+      # Defaults to false — production requires a Bearer JWT on every request.
+      # Local `.env` sets AUTH_DEV_MODE=true to preserve the header-based flow.
+      - AUTH_DEV_MODE=${AUTH_DEV_MODE:-false}
+      - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-true}
+      - RATE_LIMIT_REQUESTS_PER_MINUTE=${RATE_LIMIT_REQUESTS_PER_MINUTE:-120}
+      - SIM_CACHE_TTL_SECONDS=${SIM_CACHE_TTL_SECONDS:-600}
+      - SENTRY_DSN=${SENTRY_DSN:-}
+      - SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT:-dev}
+      - SENTRY_TRACES_SAMPLE_RATE=${SENTRY_TRACES_SAMPLE_RATE:-0.0}
+      - DATA_DIR=/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend-migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: packages/frontend/Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      # VITE_API_BASE_URL is used by the browser — it reaches the backend via
+      # Docker's host port mapping (8000:8000), so localhost:8000 is correct.
+      - VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://localhost:8000}
+      - VITE_WS_BASE_URL=${VITE_WS_BASE_URL:-ws://localhost:8000}
+      # BACKEND_URL is only used by the Vite dev-server proxy inside the container.
+      - BACKEND_URL=http://backend:8000
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

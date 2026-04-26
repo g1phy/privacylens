@@ -1,0 +1,19 @@
+{
+  "_comment": [
+    "Phase 3g — default attack-detection tuning for employees_demo.",
+    "Apply with `python -m scripts.apply_attack_configs app/core/attack/attack_configs.json`.",
+    "Omit a dataset's row to fall back to code defaults (see detector_config.DEFAULT_CONFIG)."
+  ],
+  "dataset_configs": [
+    {
+      "dataset_id": "employees_demo",
+      "similarity_threshold": 0.75,
+      "probing_adjacency_threshold": 3,
+      "critical_escalation_threshold": 6,
+      "lookback_window": 20,
+      "lookback_seconds": 3600,
+      "cross_user_enabled": true,
+      "cross_user_severity": "warning"
+    }
+  ]
+}

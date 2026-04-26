@@ -1,0 +1,287 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * PrivacyLens theme
+ * =================
+ *
+ * Two-layer strategy:
+ *
+ *   1. Semantic tokens in `:root` / `.dark` — consumed via Tailwind
+ *      utilities like `bg-surface` or `text-text-primary` in new code.
+ *
+ *   2. Cascading overrides for the neutral-gray + light-tint utilities
+ *      that the existing codebase already uses (`bg-white`, `bg-gray-50`,
+ *      `text-gray-700`, `border-gray-200`, `bg-blue-50`, …). Under
+ *      `.dark`, these resolve to dark-theme equivalents automatically —
+ *      no per-file sweep needed to get the basics right. Where a
+ *      component needs bespoke handling (charts, the provenance drawer)
+ *      it opts in explicitly with semantic tokens.
+ *
+ * Values use `rgb` with space-separated channels so Tailwind's
+ * `/ <alpha-value>` syntax composes (e.g. `bg-surface/80`).
+ */
+
+:root {
+  /* ── Typography (unchanged from baseline) ─────────────────────────── */
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  /* ── Light palette (default) ──────────────────────────────────────── */
+  color-scheme: light;
+  --pl-bg: 249 250 251;                  /* gray-50  */
+  --pl-surface: 255 255 255;             /* white    */
+  --pl-surface-elevated: 255 255 255;
+  --pl-surface-muted: 243 244 246;       /* gray-100 */
+
+  --pl-text-primary: 17 24 39;           /* gray-900 */
+  --pl-text-secondary: 55 65 81;         /* gray-700 */
+  --pl-text-muted: 107 114 128;          /* gray-500 */
+
+  --pl-border-subtle: 229 231 235;       /* gray-200 */
+  --pl-border-strong: 209 213 219;       /* gray-300 */
+
+  --pl-accent: 37 99 235;                /* blue-600 */
+  --pl-accent-hover: 29 78 216;          /* blue-700 */
+  --pl-accent-soft: 219 234 254;         /* blue-100 */
+
+  --pl-danger: 220 38 38;                /* red-600  */
+  --pl-danger-soft: 254 226 226;         /* red-100  */
+
+  --pl-warning: 217 119 6;               /* amber-600 */
+  --pl-warning-soft: 254 243 199;        /* amber-100 */
+
+  --pl-success: 22 163 74;               /* green-600 */
+  --pl-success-soft: 220 252 231;        /* green-100 */
+
+  --pl-chart-grid: 229 231 235;          /* gray-200 */
+  --pl-chart-axis: 107 114 128;          /* gray-500 */
+}
+
+.dark {
+  /* ── Dark palette ─────────────────────────────────────────────────── */
+  color-scheme: dark;
+  --pl-bg: 11 15 25;                     /* near-black navy */
+  --pl-surface: 17 24 39;                /* slate-900-ish */
+  --pl-surface-elevated: 30 41 59;       /* slate-800 */
+  --pl-surface-muted: 24 32 47;
+
+  --pl-text-primary: 241 245 249;        /* slate-100 */
+  --pl-text-secondary: 203 213 225;      /* slate-300 */
+  --pl-text-muted: 148 163 184;          /* slate-400 */
+
+  --pl-border-subtle: 51 65 85;          /* slate-700 */
+  --pl-border-strong: 71 85 105;         /* slate-600 */
+
+  --pl-accent: 96 165 250;               /* blue-400 — brighter on dark */
+  --pl-accent-hover: 147 197 253;        /* blue-300 */
+  --pl-accent-soft: 30 58 138;           /* blue-900  */
+
+  --pl-danger: 248 113 113;              /* red-400  */
+  --pl-danger-soft: 127 29 29;           /* red-900  */
+
+  --pl-warning: 251 191 36;              /* amber-400 */
+  --pl-warning-soft: 120 53 15;          /* amber-900 */
+
+  --pl-success: 74 222 128;              /* green-400 */
+  --pl-success-soft: 20 83 45;           /* green-900 */
+
+  --pl-chart-grid: 51 65 85;             /* slate-700 */
+  --pl-chart-axis: 148 163 184;          /* slate-400 */
+}
+
+html,
+body {
+  background-color: rgb(var(--pl-bg));
+  color: rgb(var(--pl-text-primary));
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+/*
+ * Cascading overrides
+ * ───────────────────
+ *
+ * The existing codebase uses a small, predictable set of Tailwind
+ * utilities for neutral surfaces, borders and text. Instead of sweeping
+ * every component with `dark:` variants, we override those utilities
+ * under `.dark`. Specificity is (.dark + .bg-white) > (.bg-white), so
+ * no `!important` is needed. The tradeoff: components that need to
+ * opt out (e.g. an intentionally-white chart background) use semantic
+ * tokens like `bg-surface` instead — there are only a handful.
+ */
+
+.dark .bg-white { background-color: rgb(var(--pl-surface)); }
+.dark .bg-gray-50 { background-color: rgb(var(--pl-bg)); }
+/* Tailwind opacity variants of bg-gray-50 (used as faint card-tint
+ * surfaces in SessionBudgetPlanner step cards, NoiseSandbox panel). */
+.dark .bg-gray-50\/40 { background-color: rgb(var(--pl-surface-muted) / 0.4); }
+.dark .bg-gray-50\/60 { background-color: rgb(var(--pl-surface-muted) / 0.6); }
+.dark .bg-gray-100 { background-color: rgb(var(--pl-surface-muted)); }
+.dark .bg-gray-200 { background-color: rgb(var(--pl-border-subtle)); }
+/* gray-300 is the canonical "disabled button" surface in the codebase
+ * (`disabled:bg-gray-300` on Run Query, Commit Plan, etc). On dark it
+ * needs to read as a *darker* surface — the lit gray-300 swatch reads as
+ * a glowing chip on the near-black page. */
+.dark .bg-gray-300 { background-color: rgb(var(--pl-surface-muted)); }
+.dark .disabled\:bg-gray-300:disabled { background-color: rgb(var(--pl-surface-muted)); }
+/* `disabled:bg-gray-100` is used on the wizard column-table inputs
+ * (min/max/sensitivity get disabled for non-numeric columns). The base
+ * `.dark input { background-color: ... }` rule loses to the more
+ * specific `.disabled\:bg-gray-100:disabled` utility, so without this
+ * override the disabled cell stays gray-100 (near-white) on dark and
+ * the "—" placeholder reads as a white patch. */
+.dark .disabled\:bg-gray-100:disabled { background-color: rgb(var(--pl-surface-muted)); }
+.dark .bg-gray-800 { background-color: rgb(var(--pl-surface-elevated)); }
+.dark .bg-gray-900 { background-color: rgb(var(--pl-bg)); }
+
+.dark .text-gray-900 { color: rgb(var(--pl-text-primary)); }
+.dark .text-gray-800 { color: rgb(var(--pl-text-primary)); }
+.dark .text-gray-700 { color: rgb(var(--pl-text-secondary)); }
+.dark .text-gray-600 { color: rgb(var(--pl-text-secondary)); }
+.dark .text-gray-500 { color: rgb(var(--pl-text-muted)); }
+.dark .text-gray-400 { color: rgb(var(--pl-text-muted)); }
+.dark .text-gray-300 { color: rgb(var(--pl-text-muted) / 0.7); }
+
+.dark .border-gray-100 { border-color: rgb(var(--pl-border-subtle) / 0.5); }
+.dark .border-gray-200 { border-color: rgb(var(--pl-border-subtle)); }
+.dark .border-gray-300 { border-color: rgb(var(--pl-border-strong)); }
+
+.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgb(var(--pl-border-subtle) / 0.5);
+}
+.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgb(var(--pl-border-subtle));
+}
+
+/*
+ * Tinted status surfaces (blue-50, amber-50, green-50, red-50, indigo-50,
+ * purple-50) stay visually distinct in dark mode but shift to darker,
+ * less-saturated variants so they sit on the dark surface without
+ * glowing.
+ */
+.dark .bg-blue-50 { background-color: rgb(30 58 138 / 0.25); }
+.dark .bg-blue-100 { background-color: rgb(30 58 138 / 0.4); }
+.dark .text-blue-600 { color: rgb(147 197 253); }
+.dark .text-blue-700 { color: rgb(191 219 254); }
+.dark .border-blue-200 { border-color: rgb(30 58 138); }
+.dark .border-blue-400 { border-color: rgb(59 130 246); }
+
+.dark .bg-amber-50 { background-color: rgb(120 53 15 / 0.25); }
+.dark .bg-amber-50\/50 { background-color: rgb(120 53 15 / 0.15); }
+.dark .bg-amber-100 { background-color: rgb(120 53 15 / 0.4); }
+.dark .text-amber-600 { color: rgb(251 191 36); }
+.dark .text-amber-700 { color: rgb(252 211 77); }
+.dark .text-amber-800 { color: rgb(254 243 199); }
+.dark .text-amber-900 { color: rgb(254 243 199); }
+.dark .border-amber-200 { border-color: rgb(120 53 15); }
+.dark .border-amber-300 { border-color: rgb(146 64 14); }
+.dark .border-amber-400 { border-color: rgb(180 83 9); }
+.dark .hover\:bg-amber-100:hover { background-color: rgb(120 53 15 / 0.5); }
+.dark .hover\:text-amber-800:hover { color: rgb(254 243 199); }
+
+.dark .bg-green-50 { background-color: rgb(20 83 45 / 0.25); }
+.dark .bg-green-100 { background-color: rgb(20 83 45 / 0.4); }
+.dark .text-green-600 { color: rgb(74 222 128); }
+.dark .text-green-700 { color: rgb(134 239 172); }
+.dark .text-green-800 { color: rgb(187 247 208); }
+.dark .border-green-200 { border-color: rgb(20 83 45); }
+.dark .border-green-300 { border-color: rgb(22 101 52); }
+
+.dark .bg-red-50 { background-color: rgb(127 29 29 / 0.25); }
+.dark .bg-red-50\/50 { background-color: rgb(127 29 29 / 0.15); }
+.dark .bg-red-100 { background-color: rgb(127 29 29 / 0.4); }
+.dark .text-red-500 { color: rgb(248 113 113); }
+.dark .text-red-600 { color: rgb(248 113 113); }
+.dark .text-red-700 { color: rgb(252 165 165); }
+.dark .text-red-800 { color: rgb(254 202 202); }
+.dark .border-red-200 { border-color: rgb(127 29 29); }
+.dark .border-red-300 { border-color: rgb(153 27 27); }
+.dark .border-red-700 { border-color: rgb(248 113 113); }
+.dark .hover\:text-red-500:hover { color: rgb(248 113 113); }
+.dark .hover\:text-red-600:hover { color: rgb(248 113 113); }
+
+/* Indigo — primary "what-if / forecast / plan-commit" accent. The
+ * EpsilonOracle empty state, WhatIfConsole summary banner / legend,
+ * SignificanceInspector mechanism badge and SessionBudgetPlanner commit
+ * button all sit on indigo-tinted surfaces, so we cover the family
+ * end-to-end (50–900) rather than per-component. */
+.dark .bg-indigo-50 { background-color: rgb(49 46 129 / 0.25); }
+.dark .bg-indigo-50\/40 { background-color: rgb(49 46 129 / 0.18); }
+.dark .bg-indigo-100 { background-color: rgb(49 46 129 / 0.45); }
+.dark .border-indigo-100 { border-color: rgb(49 46 129); }
+.dark .border-indigo-200 { border-color: rgb(67 56 202 / 0.7); }
+.dark .border-indigo-300 { border-color: rgb(79 70 229); }
+.dark .text-indigo-500 { color: rgb(165 180 252); }
+.dark .text-indigo-700 { color: rgb(165 180 252); }
+.dark .text-indigo-800 { color: rgb(199 210 254); }
+.dark .text-indigo-900 { color: rgb(224 231 255); }
+.dark .hover\:bg-indigo-50:hover { background-color: rgb(49 46 129 / 0.35); }
+.dark .hover\:bg-indigo-100:hover { background-color: rgb(49 46 129 / 0.55); }
+.dark .hover\:text-indigo-700:hover { color: rgb(199 210 254); }
+.dark .hover\:border-indigo-400:hover { border-color: rgb(99 102 241); }
+
+/* Rose / emerald families (used in provenance drawer, attack badges,
+ * What-If "best" / "ran" cell highlights, plan-card "commit succeeded"
+ * status text). */
+.dark .bg-rose-50 { background-color: rgb(136 19 55 / 0.25); }
+.dark .border-rose-200 { border-color: rgb(136 19 55); }
+.dark .text-rose-600 { color: rgb(251 113 133); }
+.dark .text-rose-700 { color: rgb(252 165 165); }
+
+.dark .bg-emerald-50 { background-color: rgb(6 78 59 / 0.3); }
+.dark .bg-emerald-100 { background-color: rgb(6 78 59 / 0.5); }
+.dark .border-emerald-200 { border-color: rgb(6 78 59); }
+.dark .border-emerald-300 { border-color: rgb(5 150 105); }
+.dark .text-emerald-600 { color: rgb(52 211 153); }
+.dark .text-emerald-700 { color: rgb(110 231 183); }
+.dark .text-emerald-800 { color: rgb(167 243 208); }
+
+/* Translucent whites (bg-white/60, bg-white/70) used as nested chips
+ * inside tinted panels. Remap to a translucent surface so they still
+ * read as "card-inside-card" on dark. */
+.dark .bg-white\/60 { background-color: rgb(var(--pl-surface-elevated) / 0.6); }
+.dark .bg-white\/70 { background-color: rgb(var(--pl-surface-elevated) / 0.7); }
+.dark .bg-white\/80 { background-color: rgb(var(--pl-surface-elevated) / 0.8); }
+
+/* Purple — simulation / "what-if" affordances in QueryBuilder and
+ * provenance drawer. */
+.dark .bg-purple-50 { background-color: rgb(59 7 100 / 0.25); }
+.dark .bg-purple-50\/60 { background-color: rgb(59 7 100 / 0.18); }
+.dark .border-purple-200 { border-color: rgb(59 7 100); }
+.dark .text-purple-700 { color: rgb(216 180 254); }
+.dark .text-purple-800 { color: rgb(233 213 255); }
+.dark .text-purple-900 { color: rgb(243 232 255); }
+
+/* Hover states on the nav and other interactive rows pick up the
+ * muted surface rather than washing out on dark. */
+.dark .hover\:bg-gray-100:hover { background-color: rgb(var(--pl-surface-muted)); }
+.dark .hover\:bg-gray-50:hover { background-color: rgb(var(--pl-surface-muted) / 0.5); }
+.dark .hover\:text-gray-900:hover { color: rgb(var(--pl-text-primary)); }
+
+/* Focus rings — Tailwind's default blue ring is readable on dark, but
+ * the ring-offset is page-bg by default, so adjust to match. */
+.dark *:focus-visible {
+  outline-color: rgb(var(--pl-accent));
+}
+
+/* Form controls — native date/text inputs need explicit color handling
+ * because user agents style them from `color` / `background-color`. */
+.dark input,
+.dark textarea,
+.dark select {
+  background-color: rgb(var(--pl-surface-elevated));
+  color: rgb(var(--pl-text-primary));
+  border-color: rgb(var(--pl-border-strong));
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: rgb(var(--pl-text-muted) / 0.8);
+}
+.dark input[type="checkbox"],
+.dark input[type="radio"] {
+  accent-color: rgb(var(--pl-accent));
+}

@@ -1,0 +1,11 @@
+node_modules
+packages/frontend/node_modules
+packages/backend/__pycache__
+packages/backend/.pytest_cache
+packages/backend/app/__pycache__
+packages/backend/**/__pycache__
+packages/backend/**/*.pyc
+packages/backend/privacylens_backend.egg-info
+dist
+.git
+.DS_Store

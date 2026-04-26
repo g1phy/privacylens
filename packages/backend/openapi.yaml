@@ -1,0 +1,1029 @@
+openapi: 3.1.0
+info:
+  title: PrivacyLens Engine
+  version: 1.0.0
+  description: Privacy-preserving analytics API with formal ε-differential privacy guarantees. Every query passes through sensitivity analysis, Laplace noise injection, and budget tracking before a result is returned.
+paths:
+  /v1/health:
+    get:
+      summary: Health
+      operationId: health_v1_health_get
+      tags: [system]
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /v1/datasets:
+    get:
+      summary: List Datasets
+      operationId: list_datasets_v1_datasets_get
+      tags: [datasets]
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatasetsResponse"
+  /v1/datasets/{dataset_id}/schema:
+    get:
+      summary: Get Dataset Schema
+      operationId: get_dataset_schema_v1_datasets__dataset_id__schema_get
+      tags: [datasets]
+      parameters:
+        - name: dataset_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatasetSchemaResponse"
+  /v1/queries/simulate:
+    post:
+      summary: Simulate Query
+      operationId: simulate_query_v1_queries_simulate_post
+      tags: [queries]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResultEnvelope"
+  /v1/queries/preview-cohort:
+    post:
+      summary: Preview Cohort
+      operationId: preview_cohort_v1_queries_preview_cohort_post
+      tags: [queries]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CohortPreviewRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CohortPreviewResponse"
+  /v1/queries:
+    post:
+      summary: Execute Query
+      operationId: execute_query_v1_queries_post
+      tags: [queries]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResultEnvelope"
+        "402":
+          description: Budget exhausted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/queries/{query_id}:
+    get:
+      summary: Get Query
+      operationId: get_query_v1_queries__query_id__get
+      tags: [queries]
+      parameters:
+        - name: query_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResultEnvelope"
+  /v1/budget:
+    get:
+      summary: Get Budget
+      operationId: get_budget_v1_budget_get
+      tags: [budget]
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetResponse"
+  /v1/audit:
+    get:
+      summary: Get Audit
+      operationId: get_audit_v1_audit_get
+      tags: [audit]
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            nullable: true
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditResponse"
+  /v1/reports/privacy:
+    get:
+      summary: Privacy report
+      operationId: privacy_report_v1_reports_privacy_get
+      tags: [reports]
+      description: |
+        Privacy usage report for a single user (analyst/auditor/admin) or,
+        when ``user_id`` is omitted by an admin/auditor, for every user in
+        the tenant. Returns CSV or PDF attachment — see ``format``.
+
+        Analysts can only request their own ``user_id`` (or omit it). Admins
+        and auditors can request any user or a cross-user view. Analysts
+        trying to request another user's report get 403.
+
+        Narrow the window with ``from``/``to`` (ISO-8601) and optionally
+        filter by ``dataset_id``. If the window matches more than the
+        server's row cap, the response is 413 — narrow the window and
+        retry.
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [csv, pdf]
+            default: csv
+        - name: user_id
+          in: query
+          description: Target user_id. Analysts may only pass their own, or omit.
+          schema:
+            type: string
+            nullable: true
+        - name: dataset_id
+          in: query
+          schema:
+            type: string
+            nullable: true
+        - name: from
+          in: query
+          description: ISO-8601 window start. Naive inputs treated as UTC.
+          schema:
+            type: string
+            format: date-time
+            nullable: true
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+            nullable: true
+      responses:
+        "200":
+          description: Report file
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Invalid window / format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden — analyst requested another user, or insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: Report window too large — narrow and retry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: PDF rendering unavailable (reportlab not installed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/reports/audit:
+    get:
+      summary: Audit activity summary
+      operationId: audit_summary_v1_reports_audit_get
+      tags: [reports]
+      description: |
+        Tenant-wide audit activity summary. Admin + auditor only —
+        analysts get 403.
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [csv, pdf]
+            default: csv
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+            nullable: true
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+            nullable: true
+      responses:
+        "200":
+          description: Report file
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Invalid window / format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden — analyst role cannot access the audit summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: Report window too large — narrow and retry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: PDF rendering unavailable (reportlab not installed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    # ── Budget ──────────────────────────────────────────────────────────────
+    BudgetScopeDetail:
+      type: object
+      required: [total, consumed, remaining, reserved]
+      properties:
+        total:
+          type: number
+        consumed:
+          type: number
+        remaining:
+          type: number
+        reserved:
+          type: number
+    DatasetBudget:
+      allOf:
+        - $ref: "#/components/schemas/BudgetScopeDetail"
+        - type: object
+          required: [dataset_id]
+          properties:
+            dataset_id:
+              type: string
+    BudgetSnapshot:
+      type: object
+      required: [global, datasets, budget_exhausted]
+      properties:
+        global:
+          $ref: "#/components/schemas/BudgetScopeDetail"
+        datasets:
+          type: array
+          items:
+            $ref: "#/components/schemas/DatasetBudget"
+        budget_exhausted:
+          type: boolean
+    # ── Privacy Accounting ──────────────────────────────────────────────────
+    PrivacyAccounting:
+      type: object
+      required:
+        - requested_epsilon
+        - effective_epsilon
+        - epsilon_spent
+        - delta_spent
+        - mechanism_used
+        - composition_method
+        - from_cache
+      properties:
+        requested_epsilon:
+          type: number
+        effective_epsilon:
+          type: number
+        epsilon_spent:
+          type: number
+        delta_spent:
+          type: number
+        mechanism_used:
+          $ref: "#/components/schemas/MechanismType"
+        composition_method:
+          $ref: "#/components/schemas/CompositionMethod"
+        from_cache:
+          type: boolean
+    # ── Noise Metadata ──────────────────────────────────────────────────────
+    ColumnNoiseMetadata:
+      type: object
+      required:
+        - noise_scale
+        - sensitivity
+        - mechanism
+        - ci_half_width_68
+        - ci_half_width_95
+        - ci_half_width_99
+        - signal_to_noise_ratio
+        - noise_dominates
+      properties:
+        noise_scale:
+          type: number
+        sensitivity:
+          type: number
+        mechanism:
+          $ref: "#/components/schemas/MechanismType"
+        ci_half_width_68:
+          type: number
+        ci_half_width_95:
+          type: number
+        ci_half_width_99:
+          type: number
+        signal_to_noise_ratio:
+          type: number
+        noise_dominates:
+          type: boolean
+        uncertainty_type:
+          $ref: "#/components/schemas/UncertaintyType"
+    NoiseMetadata:
+      type: object
+      required: [mechanism, composition_method, columns]
+      properties:
+        mechanism:
+          $ref: "#/components/schemas/MechanismType"
+        composition_method:
+          $ref: "#/components/schemas/CompositionMethod"
+        columns:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ColumnNoiseMetadata"
+    # ── Result ──────────────────────────────────────────────────────────────
+    ResultRow:
+      type: object
+      required: [group_key, values, suppressed, suppression_reason, noise_level]
+      properties:
+        group_key:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: number
+        values:
+          type: object
+          additionalProperties:
+            type: number
+            nullable: true
+        suppressed:
+          type: boolean
+        suppression_reason:
+          $ref: "#/components/schemas/SuppressionReason"
+          nullable: true
+        noise_level:
+          $ref: "#/components/schemas/NoiseLevel"
+    QueryResult:
+      type: object
+      required: [rows, total_rows, suppressed_row_count, noise_metadata]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResultRow"
+        total_rows:
+          type: integer
+        suppressed_row_count:
+          type: integer
+        noise_metadata:
+          $ref: "#/components/schemas/NoiseMetadata"
+    # ── Attack ──────────────────────────────────────────────────────────────
+    AttackFlag:
+      type: object
+      required: [type, severity, description, related_query_ids, mitigation_applied]
+      properties:
+        type:
+          $ref: "#/components/schemas/AttackType"
+        severity:
+          $ref: "#/components/schemas/AttackSeverity"
+        description:
+          type: string
+        related_query_ids:
+          type: array
+          items:
+            type: string
+        mitigation_applied:
+          type: string
+        # Phase 3g — optional explainability fields. Older audit rows may
+        # omit these, so clients must treat every one as nullable.
+        normalized_predicate:
+          type: string
+          nullable: true
+        similarity_score:
+          type: number
+          nullable: true
+        cluster_size:
+          type: integer
+          nullable: true
+        cross_user:
+          type: boolean
+        related_user_ids:
+          type: array
+          items:
+            type: string
+        reason_code:
+          $ref: "#/components/schemas/AttackReasonCode"
+          nullable: true
+    # ── Query Metadata ──────────────────────────────────────────────────────
+    QueryMetadata:
+      type: object
+      required:
+        - execution_time_ms
+        - rows_scanned
+        - sensitivity_computed
+        - query_rewritten
+        - outlier_records_excluded
+      properties:
+        execution_time_ms:
+          type: integer
+        rows_scanned:
+          type: integer
+        sensitivity_computed:
+          type: object
+          additionalProperties:
+            type: number
+        query_rewritten:
+          type: boolean
+        outlier_records_excluded:
+          type: integer
+    # ── Simulation ──────────────────────────────────────────────────────────
+    SimulationRecommendation:
+      type: object
+      required: [suggested_epsilon, reason, estimated_relative_error_at_suggested]
+      properties:
+        suggested_epsilon:
+          type: number
+        reason:
+          type: string
+        estimated_relative_error_at_suggested:
+          type: number
+    SimulationExtension:
+      type: object
+      required:
+        - simulation_id
+        - epsilon_cost_preview
+        - budget_remaining_after_preview
+        - from_simulation_cache
+        - recommendation
+      properties:
+        simulation_id:
+          type: string
+        epsilon_cost_preview:
+          type: number
+        budget_remaining_after_preview:
+          type: number
+        from_simulation_cache:
+          type: boolean
+        recommendation:
+          $ref: "#/components/schemas/SimulationRecommendation"
+          nullable: true
+    # ── Envelope ────────────────────────────────────────────────────────────
+    QueryResultEnvelope:
+      type: object
+      required:
+        - query_id
+        - status
+        - simulated
+        - cached
+        - cache_expires_at
+        - result
+        - privacy_accounting
+        - budget
+        - attack_flags
+        - query_metadata
+        - simulation
+      properties:
+        query_id:
+          type: string
+        status:
+          $ref: "#/components/schemas/QueryStatus"
+        simulated:
+          type: boolean
+        cached:
+          type: boolean
+        cache_expires_at:
+          type: string
+          nullable: true
+        result:
+          $ref: "#/components/schemas/QueryResult"
+          nullable: true
+        privacy_accounting:
+          $ref: "#/components/schemas/PrivacyAccounting"
+        budget:
+          $ref: "#/components/schemas/BudgetSnapshot"
+        attack_flags:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttackFlag"
+        query_metadata:
+          $ref: "#/components/schemas/QueryMetadata"
+        simulation:
+          $ref: "#/components/schemas/SimulationExtension"
+          nullable: true
+    # ── Error ────────────────────────────────────────────────────────────────
+    ErrorResponse:
+      type: object
+      required: [error, message, details, request_id]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+        request_id:
+          type: string
+    # ── Datasets ─────────────────────────────────────────────────────────────
+    DatasetSummary:
+      type: object
+      required:
+        - dataset_id
+        - display_name
+        - description
+        - row_count_approx
+        - allowed_aggregations
+        - epsilon_budget_total
+        - min_group_size
+      properties:
+        dataset_id:
+          type: string
+        display_name:
+          type: string
+        description:
+          type: string
+        row_count_approx:
+          type: integer
+        allowed_aggregations:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllowedAggregation"
+        epsilon_budget_total:
+          type: number
+        min_group_size:
+          type: integer
+    DatasetsResponse:
+      type: object
+      required: [datasets]
+      properties:
+        datasets:
+          type: array
+          items:
+            $ref: "#/components/schemas/DatasetSummary"
+    ColumnDefinition:
+      type: object
+      required: [name, type, forbidden, description]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        configured_min:
+          type: number
+          nullable: true
+        configured_max:
+          type: number
+          nullable: true
+        default_sensitivity:
+          type: number
+          nullable: true
+        forbidden:
+          type: boolean
+          default: false
+        description:
+          type: string
+          default: ""
+        categories:
+          type: array
+          items:
+            type: string
+          nullable: true
+    DatasetSchemaResponse:
+      type: object
+      required: [dataset_id, columns, allowed_aggregations, min_group_size]
+      properties:
+        dataset_id:
+          type: string
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColumnDefinition"
+        allowed_aggregations:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllowedAggregation"
+        min_group_size:
+          type: integer
+    # ── Query Request ────────────────────────────────────────────────────────
+    SensitivityHint:
+      type: object
+      required: [min, max]
+      properties:
+        min:
+          type: number
+        max:
+          type: number
+    QueryBody:
+      type: object
+      required: [sql]
+      properties:
+        type:
+          type: string
+          default: aggregation
+        sql:
+          type: string
+        sensitivity_hints:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/SensitivityHint"
+    PrivacyOptions:
+      type: object
+      required: [epsilon]
+      properties:
+        epsilon:
+          type: number
+        mechanism:
+          type: string
+          enum: [auto, laplace, gaussian]
+          default: auto
+        delta:
+          type: number
+          nullable: true
+          description: >-
+            Required when mechanism=gaussian; must lie in (0, 1). Omitted or
+            null for Laplace queries (which ignore delta).
+    QueryOptions:
+      type: object
+      properties:
+        async:
+          type: boolean
+          default: false
+        min_group_size:
+          type: integer
+          default: 5
+    QueryRequest:
+      type: object
+      required: [dataset_id, query, privacy]
+      properties:
+        dataset_id:
+          type: string
+        query:
+          $ref: "#/components/schemas/QueryBody"
+        privacy:
+          $ref: "#/components/schemas/PrivacyOptions"
+        options:
+          $ref: "#/components/schemas/QueryOptions"
+    # ── Budget ───────────────────────────────────────────────────────────────
+    BudgetResponse:
+      type: object
+      required: [user_id, tenant_id, budget, composition_method, total_query_count]
+      properties:
+        user_id:
+          type: string
+        tenant_id:
+          type: string
+        budget:
+          $ref: "#/components/schemas/BudgetSnapshot"
+        composition_method:
+          $ref: "#/components/schemas/CompositionMethod"
+        total_query_count:
+          type: integer
+    # ── Cohort Preview ───────────────────────────────────────────────────────
+    FilterClause:
+      type: object
+      required: [column, op]
+      properties:
+        column:
+          type: string
+        op:
+          type: string
+          enum: [eq, neq, lt, lte, gt, gte, in, between]
+        value:
+          nullable: true
+        values:
+          type: array
+          nullable: true
+        min:
+          type: number
+          nullable: true
+        max:
+          type: number
+          nullable: true
+    CohortPreviewRequest:
+      type: object
+      required: [dataset_id, filters]
+      properties:
+        dataset_id:
+          type: string
+        filters:
+          type: array
+          items:
+            $ref: "#/components/schemas/FilterClause"
+        group_by:
+          type: array
+          items:
+            type: string
+    CohortGroupResult:
+      type: object
+      required: [group_key, approximate_count, at_risk_of_suppression]
+      properties:
+        group_key:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: number
+        approximate_count:
+          type: integer
+        at_risk_of_suppression:
+          type: boolean
+    CohortPreviewResponse:
+      type: object
+      required: [approximate_total_rows, groups, epsilon_spent, budget_after]
+      properties:
+        approximate_total_rows:
+          type: integer
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/CohortGroupResult"
+        epsilon_spent:
+          type: number
+        budget_after:
+          $ref: "#/components/schemas/BudgetSnapshot"
+    # ── Audit ────────────────────────────────────────────────────────────────
+    AuditEntry:
+      type: object
+      required:
+        - event_id
+        - timestamp
+        - event_type
+        - query_id
+        - dataset_id
+        - epsilon_spent
+        - query_fingerprint
+        - attack_flags
+      properties:
+        event_id:
+          type: string
+        timestamp:
+          type: string
+        event_type:
+          type: string
+        query_id:
+          type: string
+        dataset_id:
+          type: string
+        epsilon_spent:
+          type: number
+        query_fingerprint:
+          type: string
+        attack_flags:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttackFlag"
+    AuditResponse:
+      type: object
+      required: [entries, total, next_cursor]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEntry"
+        total:
+          type: integer
+        next_cursor:
+          type: string
+          nullable: true
+    # ── Health ────────────────────────────────────────────────────────────────
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+    # ── WebSocket Events ──────────────────────────────────────────────────────
+    BudgetUpdateEvent:
+      type: object
+      required: [type, timestamp, trigger, query_id, epsilon_delta, budget]
+      properties:
+        type:
+          type: string
+          enum: [budget_update]
+        timestamp:
+          type: string
+        trigger:
+          type: string
+          enum: [query_completed, query_rolled_back, preview_completed, admin_adjustment]
+        query_id:
+          type: string
+          nullable: true
+        epsilon_delta:
+          type: number
+        budget:
+          $ref: "#/components/schemas/BudgetSnapshot"
+    BudgetWarningEvent:
+      type: object
+      required: [type, timestamp, threshold_pct, remaining_epsilon, scope, dataset_id]
+      properties:
+        type:
+          type: string
+          enum: [budget_warning]
+        timestamp:
+          type: string
+        threshold_pct:
+          type: number
+        remaining_epsilon:
+          type: number
+        scope:
+          type: string
+          enum: [global, dataset]
+        dataset_id:
+          type: string
+          nullable: true
+    BudgetExhaustedEvent:
+      type: object
+      required: [type, timestamp, scope, dataset_id]
+      properties:
+        type:
+          type: string
+          enum: [budget_exhausted]
+        timestamp:
+          type: string
+        scope:
+          type: string
+          enum: [global, dataset]
+        dataset_id:
+          type: string
+          nullable: true
+    QueryProgressEvent:
+      type: object
+      required: [type, query_id, timestamp, progress_pct, phase, estimated_completion_at]
+      properties:
+        type:
+          type: string
+          enum: [query_progress]
+        query_id:
+          type: string
+        timestamp:
+          type: string
+        progress_pct:
+          type: number
+        phase:
+          type: string
+          enum: [queued, running, noise_injection, post_processing]
+        estimated_completion_at:
+          type: string
+          nullable: true
+    QueryCompletedEvent:
+      type: object
+      required: [type, query_id, timestamp, result]
+      properties:
+        type:
+          type: string
+          enum: [query_completed]
+        query_id:
+          type: string
+        timestamp:
+          type: string
+        result:
+          $ref: "#/components/schemas/QueryResultEnvelope"
+    QueryFailedEvent:
+      type: object
+      required: [type, query_id, timestamp, error, epsilon_rolled_back]
+      properties:
+        type:
+          type: string
+          enum: [query_failed]
+        query_id:
+          type: string
+        timestamp:
+          type: string
+        error:
+          $ref: "#/components/schemas/ErrorResponse"
+        epsilon_rolled_back:
+          type: number
+    QueryRejectedEvent:
+      type: object
+      required: [type, query_id, timestamp, reason, error, epsilon_rolled_back]
+      properties:
+        type:
+          type: string
+          enum: [query_rejected]
+        query_id:
+          type: string
+        timestamp:
+          type: string
+        reason:
+          type: string
+        error:
+          $ref: "#/components/schemas/ErrorResponse"
+        epsilon_rolled_back:
+          type: number
+    AttackFlagRaisedEvent:
+      type: object
+      required: [type, timestamp, query_id, flag]
+      properties:
+        type:
+          type: string
+          enum: [attack_flag_raised]
+        timestamp:
+          type: string
+        query_id:
+          type: string
+        flag:
+          $ref: "#/components/schemas/AttackFlag"
+    # ── Primitive enums ───────────────────────────────────────────────────────
+    QueryStatus:
+      type: string
+      enum: [pending, running, completed, failed, rejected]
+    SuppressionReason:
+      type: string
+      enum: [low_count, policy, budget]
+    NoiseLevel:
+      type: string
+      enum: [low, medium, high, dominated]
+    MechanismType:
+      type: string
+      enum: [laplace, gaussian, exponential]
+    UncertaintyType:
+      type: string
+      enum: [additive, range_bounded]
+    CompositionMethod:
+      type: string
+      enum: [sequential]
+    AttackType:
+      type: string
+      enum: [differencing, averaging, probing, cross_user_correlation]
+    AttackSeverity:
+      type: string
+      enum: [info, warning, critical]
+    AttackReasonCode:
+      type: string
+      enum:
+        - exact_match
+        - adjacent_range
+        - partial_overlap
+        - no_where_after_where
+        - cross_user_similarity
+    AllowedAggregation:
+      type: string
+      enum: [count, sum, mean, histogram, median, quantile]

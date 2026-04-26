@@ -1,0 +1,79 @@
+# ─── OS / editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# ─── Secrets / environment ────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ─── Node / frontend ──────────────────────────────────────────────────────────
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+dist/
+build/
+.vite/
+*.local
+coverage/
+
+# ─── Playwright ───────────────────────────────────────────────────────────────
+test-results/
+playwright-report/
+playwright/.cache/
+blob-report/
+
+# ─── Python / backend ─────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.eggs/
+*.egg-info/
+*.egg
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# ─── Generated demo / uploaded data ───────────────────────────────────────────
+# Synthetic dataset is regenerated via `python data/generate_demo.py`.
+data/employees_demo.parquet
+data/*.parquet
+data/uploads/
+
+# ─── Docker / runtime volumes ─────────────────────────────────────────────────
+postgres_data/
+redis_data/
+
+# ─── Misc ─────────────────────────────────────────────────────────────────────
+*.bak
+*.tmp
+*.orig
+.cache/
